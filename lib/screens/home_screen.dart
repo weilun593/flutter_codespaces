@@ -72,7 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openEditor([Note? note]) async {
     final result = await Navigator.of(context).push<Note>(
-      MaterialPageRoute(builder: (_) => NoteEditorScreen(note: note)),
+      MaterialPageRoute(
+        builder: (_) => NoteEditorScreen(
+          note: note,
+          readOnly: note?.isShared ?? false,
+        ),
+      ),
     );
     if (result == null || !mounted) return;
     await _loadNotes();
@@ -114,6 +119,59 @@ class _HomeScreenState extends State<HomeScreen> {
       _showMessage('紀錄已刪除');
     } on PostgrestException catch (error) {
       if (mounted) _showMessage(_friendlyDatabaseError(error.message));
+    }
+  }
+
+  Future<void> _shareNote(Note note) async {
+    final emailController = TextEditingController();
+    final shouldShare = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('分享紀錄'),
+        content: TextField(
+          controller: emailController,
+          autofocus: true,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(
+            labelText: '對方 Email',
+            prefixIcon: Icon(Icons.person_outline_rounded),
+          ),
+          onSubmitted: (_) => Navigator.pop(dialogContext, true),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('分享'),
+          ),
+        ],
+      ),
+    );
+    if (shouldShare != true) {
+      emailController.dispose();
+      return;
+    }
+
+    final recipientEmail = emailController.text.trim();
+    emailController.dispose();
+    if (recipientEmail.isEmpty || !recipientEmail.contains('@')) {
+      _showMessage('請輸入有效的 Email。');
+      return;
+    }
+
+    try {
+      await _repository.shareNote(
+        noteId: note.id,
+        recipientEmail: recipientEmail,
+      );
+      if (mounted) _showMessage('已分享「${note.title}」給 $recipientEmail');
+    } on PostgrestException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('分享失敗，請檢查網路後再試。');
     }
   }
 
@@ -196,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onRetry: _loadNotes,
                   onOpenEditor: _openEditor,
                   onDelete: _deleteNote,
+                  onShare: _shareNote,
                 ),
               ),
             ),
@@ -217,6 +276,7 @@ class _HomeContent extends StatelessWidget {
     required this.onRetry,
     required this.onOpenEditor,
     required this.onDelete,
+    required this.onShare,
   });
 
   final String? userEmail;
@@ -228,6 +288,7 @@ class _HomeContent extends StatelessWidget {
   final VoidCallback onRetry;
   final Future<void> Function([Note?]) onOpenEditor;
   final Future<void> Function(Note) onDelete;
+  final Future<void> Function(Note) onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +369,7 @@ class _HomeContent extends StatelessWidget {
                           note: note,
                           onTap: () => onOpenEditor(note),
                           onDelete: () => onDelete(note),
+                          onShare: () => onShare(note),
                         ),
                       ),
                     )

@@ -10,9 +10,10 @@ import '../utils/note_image_helper.dart';
 import 'component/note_image_gallery.dart';
 
 class NoteEditorScreen extends StatefulWidget {
-  const NoteEditorScreen({super.key, this.note});
+  const NoteEditorScreen({super.key, this.note, this.readOnly = false});
 
   final Note? note;
+  final bool readOnly;
 
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -172,29 +173,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       appBar: AppBar(
         leading: IconButton(
           tooltip: '返回',
-            onPressed: _isSaving || _isCheckingIn || _isUploadingImage
+          onPressed: _isSaving || _isCheckingIn || _isUploadingImage
               ? null
               : () => Navigator.pop(context),
           icon: const Icon(Icons.close_rounded),
         ),
-        title: Text(_isEditing ? '編輯內容' : '新增內容'),
+        title: Text(
+          widget.readOnly
+              ? '共享紀錄'
+              : (_isEditing ? '編輯內容' : '新增內容'),
+        ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: FilledButton.icon(
+          if (!widget.readOnly)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: FilledButton.icon(
                 onPressed: _isSaving || _isCheckingIn || _isUploadingImage
                   ? null
                   : _save,
-              icon: _isSaving
+                icon: _isSaving
                   ? const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check_rounded, size: 19),
-              label: const Text('儲存'),
+                label: const Text('儲存'),
+              ),
             ),
-          ),
         ],
       ),
       body: Center(
@@ -211,6 +217,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     TextField(
                       controller: _titleController,
                       autofocus: !_isEditing,
+                      readOnly: widget.readOnly,
                       textInputAction: TextInputAction.next,
                       style: theme.textTheme.headlineSmall,
                       decoration: const InputDecoration(
@@ -228,7 +235,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: _isSaving || _isCheckingIn
+                          onPressed: widget.readOnly || _isSaving || _isCheckingIn
                               ? null
                               : _insertCheckIn,
                           icon: _isCheckingIn
@@ -243,7 +250,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           label: const Text('目前地址'),
                         ),
                         OutlinedButton.icon(
-                          onPressed: _isSaving || _isUploadingImage
+                          onPressed: widget.readOnly || _isSaving || _isUploadingImage
                               ? null
                               : _pickImage,
                           icon: _isUploadingImage
@@ -263,7 +270,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       const SizedBox(height: 16),
                       NoteImageGallery(
                         imageUrls: _imageUrls,
-                        onRemove: (url) => setState(() => _imageUrls.remove(url)),
+                        onRemove: widget.readOnly
+                            ? null
+                            : (url) => setState(() => _imageUrls.remove(url)),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -271,6 +280,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       controller: _contentController,
                       minLines: 10,
                       maxLines: 18,
+                      readOnly: widget.readOnly,
                       textCapitalization: TextCapitalization.sentences,
                       style: theme.textTheme.bodyLarge,
                       decoration: const InputDecoration(
@@ -294,6 +304,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           width: isWide ? 240 : 200,
                           child: TextField(
                             controller: _tagController,
+                            readOnly: widget.readOnly,
                             decoration: const InputDecoration(
                               labelText: '分類標籤',
                               prefixIcon: Icon(Icons.sell_outlined),
@@ -303,12 +314,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         ),
                         _ColorPicker(
                           selectedColor: _selectedColor,
+                          enabled: !widget.readOnly,
                           onChanged: (color) =>
                               setState(() => _selectedColor = color),
                         ),
                         FilterChip(
                           selected: _isPinned,
-                          onSelected: (value) =>
+                          onSelected: widget.readOnly
+                              ? null
+                              : (value) =>
                               setState(() => _isPinned = value),
                           avatar: Icon(
                             _isPinned
@@ -332,10 +346,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 }
 
 class _ColorPicker extends StatelessWidget {
-  const _ColorPicker({required this.selectedColor, required this.onChanged});
+  const _ColorPicker({
+    required this.selectedColor,
+    required this.onChanged,
+    this.enabled = true,
+  });
 
   final String selectedColor;
   final ValueChanged<String> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -346,7 +365,7 @@ class _ColorPicker extends StatelessWidget {
         return Tooltip(
           message: '紀錄顏色',
           child: GestureDetector(
-            onTap: () => onChanged(entry.key),
+            onTap: enabled ? () => onChanged(entry.key) : null,
             child: Container(
               margin: const EdgeInsets.only(right: 8),
               width: 28,

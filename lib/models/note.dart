@@ -9,6 +9,7 @@ class Note {
     required this.isPinned,
     required this.createdAt,
     required this.updatedAt,
+    this.isShared = false,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class Note {
   final bool isPinned;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool isShared;
 
   factory Note.fromMap(Map<String, dynamic> map) {
     return Note(
@@ -32,6 +34,7 @@ class Note {
       isPinned: map['is_pinned'] as bool? ?? false,
       createdAt: DateTime.parse(map['created_at'] as String).toLocal(),
       updatedAt: DateTime.parse(map['updated_at'] as String).toLocal(),
+      isShared: map['is_shared'] as bool? ?? false,
     );
   }
 
@@ -63,6 +66,7 @@ class Note {
     String? tag,
     String? color,
     bool? isPinned,
+    bool? isShared,
   }) {
     return Note(
       id: id,
@@ -74,6 +78,7 @@ class Note {
       isPinned: isPinned ?? this.isPinned,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      isShared: isShared ?? this.isShared,
     );
   }
 }

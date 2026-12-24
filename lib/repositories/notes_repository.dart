@@ -38,11 +38,7 @@ class NotesRepository {
   }
 
   Future<List<Note>> fetchNotes() async {
-    final rows = await _client
-        .from('notes')
-        .select()
-        .order('is_pinned', ascending: false)
-        .order('updated_at', ascending: false);
+    final rows = await _client.rpc('fetch_visible_notes');
 
     return (rows as List<dynamic>)
         .map((row) => Note.fromMap(row as Map<String, dynamic>))
@@ -73,5 +69,18 @@ class NotesRepository {
 
   Future<void> deleteNote(String id) async {
     await _client.from('notes').delete().eq('id', id);
+  }
+
+  Future<void> shareNote({
+    required String noteId,
+    required String recipientEmail,
+  }) async {
+    await _client.rpc(
+      'share_note_to_email',
+      params: {
+        'share_note_id': noteId,
+        'recipient_email': recipientEmail.trim(),
+      },
+    );
   }
 }

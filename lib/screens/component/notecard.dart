@@ -8,11 +8,13 @@ class NoteCard extends StatelessWidget {
     required this.note,
     required this.onTap,
     required this.onDelete,
+    required this.onShare,
   });
 
   final Note note;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -53,20 +55,38 @@ class NoteCard extends StatelessWidget {
                               size: 17,
                               color: AppColors.indigo,
                             ),
-                          PopupMenuButton<String>(
-                            padding: EdgeInsets.zero,
-                            iconSize: 19,
-                            tooltip: '更多選項',
-                            onSelected: (value) {
-                              if (value == 'delete') onDelete();
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('刪除紀錄'),
+                          if (!note.isShared)
+                            PopupMenuButton<String>(
+                              padding: EdgeInsets.zero,
+                              iconSize: 19,
+                              tooltip: '更多選項',
+                              onSelected: (value) {
+                                if (value == 'share') {
+                                  onShare();
+                                } else if (value == 'delete') {
+                                  onDelete();
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'share',
+                                  child: Text('分享給其他帳號'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('刪除紀錄'),
+                                ),
+                              ],
+                            )
+                          else
+                            const Tooltip(
+                              message: '他人分享的紀錄',
+                              child: Icon(
+                                Icons.people_outline_rounded,
+                                size: 19,
+                                color: AppColors.indigo,
                               ),
-                            ],
-                          ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 9),
